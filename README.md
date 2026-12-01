@@ -13,7 +13,7 @@ Wield the power of the cosmos at your fingertips using pure web technologies.
   <img src="docs/demo.gif" alt="Aether Flow live demo — particle flow, pointer steering, formation switching" width="800">
 </p>
 
-<p><sub>Live capture of the deployed demo — steering the particles with the pointer, then switching formations (Heart → Saturn → Spiral Galaxy).</sub></p>
+<p><sub>Live capture of the deployed demo — steering the particles with the pointer, then switching formations (Heart → Saturn). 28s, 1012×569.</sub></p>
 
 </div>
 

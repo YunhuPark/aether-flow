@@ -9,11 +9,9 @@ Wield the power of the cosmos at your fingertips using pure web technologies.
 ![Threejs](https://img.shields.io/badge/threejs-black?style=for-the-badge&logo=three.js&logoColor=white)
 ![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
 
-<p>
-  <img src="docs/demo.gif" alt="Aether Flow live demo — particle flow, pointer steering, formation switching" width="800">
-</p>
+https://github.com/user-attachments/assets/f88ea418-28e0-45b2-9fb9-db314b356d45
 
-<p><sub>Live capture of the deployed demo — steering the particles with the pointer, then switching formations (Heart → Saturn). 28s, 1012×569.</sub></p>
+<p><sub>Live capture of the deployed demo — steering the particles with the pointer, then switching formations (Heart → Saturn). 28s, 1280×720.</sub></p>
 
 </div>
 

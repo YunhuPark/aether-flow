@@ -10,7 +10,7 @@ Wield the power of the cosmos at your fingertips using pure web technologies.
 ![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
 
 <p>
-  <img src="docs/demo.gif" alt="Aether Flow live demo — mouse steering and switching formations" width="800">
+  <img src="docs/demo.gif" alt="Aether Flow live demo — particle flow, pointer steering, formation switching" width="800">
 </p>
 
 <p><sub>Live capture of the deployed demo — steering the particles with the pointer, then switching formations (Heart → Saturn → Spiral Galaxy).</sub></p>

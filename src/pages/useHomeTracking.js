@@ -93,7 +93,12 @@ export function useHomeTracking(videoRef, cursorCallback, pinchCallback, gesture
 
         const videoElement = videoRef.current;
 
+        let disposed = false;
+        let pinchTimer;
+        wasPinchingRef.current = false;
+        pinchCooldownRef.current = false;
         const onResults = (results) => {
+            if (disposed) return;
             if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
                 const landmarks = results.multiHandLandmarks[0];
                 const indexTip = landmarks[8];
@@ -108,7 +113,7 @@ export function useHomeTracking(videoRef, cursorCallback, pinchCallback, gesture
                 if (pinching && !wasPinchingRef.current && !pinchCooldownRef.current) {
                     if (pinchCbRef.current) pinchCbRef.current(cx, cy);
                     pinchCooldownRef.current = true;
-                    setTimeout(() => { pinchCooldownRef.current = false; }, 1000);
+                    pinchTimer = setTimeout(() => { pinchCooldownRef.current = false; }, 1000);
                 }
                 wasPinchingRef.current = pinching;
 
@@ -148,49 +153,69 @@ export function useHomeTracking(videoRef, cursorCallback, pinchCallback, gesture
 
         let animationFrameId;
         let stream = null;
-
+        let pending = null;
+        let cancelMetadata = null;
+        const stopStream = () => {
+            if (!stream) return;
+            stream.getTracks().forEach(track => track.stop());
+            if (videoElement.srcObject === stream) videoElement.srcObject = null;
+            stream = null;
+        };
+        const processFrame = async () => {
+            if (disposed) return;
+            if (videoElement.readyState >= 2) {
+                try {
+                    pending = Promise.resolve(hands.send({ image: videoElement }));
+                    await pending;
+                } catch (error) {
+                    if (!disposed) console.warn("Hands tracking frame skipped/error:", error);
+                } finally {
+                    pending = null;
+                }
+            }
+            if (!disposed) animationFrameId = requestAnimationFrame(processFrame);
+        };
         const startCamera = async () => {
             try {
-                stream = await navigator.mediaDevices.getUserMedia({
+                const acquired = await navigator.mediaDevices.getUserMedia({
                     video: { width: 1280, height: 720, facingMode: 'user' }
                 });
-
-                if (videoElement) {
-                    videoElement.srcObject = stream;
-                    // 메타데이터 로드 대기
-                    await new Promise((resolve) => {
-                        videoElement.onloadedmetadata = () => resolve();
-                    });
-
-                    videoElement.play();
-
-                    const processFrame = async () => {
-                        if (videoElement.readyState >= 2) {
-                            try {
-                                await hands.send({ image: videoElement });
-                            } catch (e) {
-                                // 파괴된 hands 객체에 비동기 프레임을 보낼 때 나는 에러 방지
-                                console.warn("Hands tracking frame skipped/error:", e);
-                            }
-                        }
-                        animationFrameId = requestAnimationFrame(processFrame);
-                    };
-
-                    processFrame();
+                if (disposed) {
+                    acquired.getTracks().forEach(track => track.stop());
+                    return;
                 }
+                stream = acquired;
+                videoElement.srcObject = stream;
+                if (videoElement.readyState < 1) {
+                    await new Promise(resolve => {
+                        const finish = () => {
+                            videoElement.removeEventListener('loadedmetadata', finish);
+                            cancelMetadata = null;
+                            resolve();
+                        };
+                        cancelMetadata = finish;
+                        videoElement.addEventListener('loadedmetadata', finish);
+                    });
+                }
+                if (disposed) return;
+                await videoElement.play();
+                if (!disposed) processFrame();
             } catch (error) {
-                console.error("웹캠 접근 권한 거부 또는 하드웨어 오류:", error);
+                stopStream();
+                if (!disposed) console.error("Camera startup failed:", error);
             }
         };
-
         startCamera();
 
         return () => {
-            hands.close();
+            disposed = true;
+            clearTimeout(pinchTimer);
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop()); // 웹캠 하드웨어 완벽 종료 (새로고침 버그 수정)
-            }
+            cancelMetadata?.();
+            stopStream();
+            Promise.resolve(pending).catch(() => {}).then(() => hands.close()).catch(error => {
+                console.warn("Hands cleanup failed:", error);
+            });
         };
     }, [videoRef]);
 }
